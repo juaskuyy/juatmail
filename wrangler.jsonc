@@ -5,6 +5,6 @@
   "assets": { "directory": "./public" },
   "routes": [{ "pattern": "juatmail.juarawr.my.id", "custom_domain": true }],
   "vars": { "DOMAIN": "juatmail.juarawr.my.id" },
-  "d1_databases": [{ "binding": "DB", "database_name": "juatmail", "database_id": "GANTI_DENGAN_DATABASE_ID" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "juatmail", "database_id": "4c0ebd4a-10c6-4bdd-b1de-b9f328160f07" }],
   "triggers": { "crons": ["0 * * * *"] }
 }
