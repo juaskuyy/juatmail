@@ -1,0 +1,10 @@
+{
+  "name": "juatmail",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./public" },
+  "routes": [{ "pattern": "juatmail.juarawr.my.id", "custom_domain": true }],
+  "vars": { "DOMAIN": "juatmail.juarawr.my.id" },
+  "d1_databases": [{ "binding": "DB", "database_name": "juatmail", "database_id": "GANTI_DENGAN_DATABASE_ID" }],
+  "triggers": { "crons": ["0 * * * *"] }
+}
