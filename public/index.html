@@ -1,0 +1,62 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JuaTmail - JuaStore</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef6f3;--card:#fff;--ink:#10302b;--mute:#587770;--line:#c9ded8;--acc:#0b7a66;--pop:#ffd45c;color-scheme:light}
+[data-t=dark]{--bg:#0c2420;--card:#12302b;--ink:#e8f6f1;--mute:#96b8af;--line:#24493f;--acc:#168f78;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:560px;margin:auto;padding:16px}header,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+h1{margin:0;flex:1;font-size:26px;font-weight:800}h2{font-size:17px;margin:0;flex:1}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.stamp{border:3px dashed var(--acc);border-radius:6px;padding:18px 12px;font-size:20px;font-weight:600;text-align:center;word-break:break-all;margin-bottom:12px}
+button,input{font:inherit;border-radius:10px;border:1px solid var(--line);padding:9px 13px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}.main{background:var(--acc);border-color:var(--acc);color:#fff}input{flex:1;min-width:0}
+.mute{color:var(--mute)}.otp{background:var(--pop);color:#10302b;font-weight:800;font-size:20px;letter-spacing:3px}
+article{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;overflow-wrap:anywhere}
+iframe{width:100%;height:320px;border:0;background:#fff;border-radius:8px}pre{white-space:pre-wrap}
+</style></head><body><main>
+<header><h1>JuaTmail</h1><span class="mute">by JuaStore</span><button id="theme">Tema</button></header>
+<section>
+<div class="stamp" id="addr">Memuat…</div>
+<div class="row"><button class="main" id="copy">Salin email</button><button id="new">Email baru</button><button id="csid">Salin SID</button><button id="link">Salin link</button></div>
+<div class="row" style="margin-top:12px"><input id="name" placeholder="Nama custom"><button id="custom">Buat</button></div>
+<div class="row" style="margin-top:8px"><input id="sid" placeholder="Tempel SID untuk buka inbox lama"><button id="open">Buka</button></div>
+<p id="msg" class="mute" role="status"></p>
+</section>
+<p class="mute" id="stats"></p>
+<section><div class="row"><h2>Kotak masuk</h2><button id="refresh">Refresh</button><button id="del">Hapus</button></div><div id="list"></div></section>
+<details><summary>API Docs</summary><pre>POST /api/new      {"name":"opsional"}
+GET  /api/inbox    Authorization: Bearer SID
+DELETE /api/inbox  Authorization: Bearer SID
+GET  /api/stats</pre></details>
+<p class="mute">Email otomatis dihapus setelah 7 hari. SID adalah kunci inbox, jangan dibagikan sembarangan.</p>
+</main><script>
+const $=i=>document.getElementById(i),store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+let sid=location.hash.slice(1)||store.get('sid'),address='',last;
+const say=t=>$('msg').textContent=t;
+const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+const copy=t=>navigator.clipboard.writeText(t).then(()=>say('Tersalin'),()=>say(t));
+async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{authorization:'Bearer '+sid}}),d=await r.json();if(!r.ok)throw Error(d.error);return d}
+function use(s){sid=s;store.set('sid',s);history.replaceState(null,'','/');last=null}
+async function create(name){try{const d=await api('/api/new',{method:'POST',body:JSON.stringify({name})});use(d.sid);say('Email baru dibuat. Simpan SID kalau mau dibuka lagi.');await load();stats()}catch(e){say(e.message)}}
+async function load(){if(!sid)return;try{const d=await api('/api/inbox');address=d.address;$('addr').textContent=address;
+const key=JSON.stringify(d.mails);if(key===last)return;last=key;
+$('list').replaceChildren(...(d.mails.length?d.mails.map(card):[el('p','Belum ada email. Kirim ke alamat di atas, lalu tunggu beberapa detik.','mute')]))}catch(e){$('addr').textContent='Inbox tidak terbuka';say(e.message)}}
+function card(m){const a=el('article',''),x=el('details',''),s=el('summary',m.subject);
+a.append(el('div',m.sender+', '+new Date(m.created).toLocaleString('id-ID'),'mute'));
+if(m.otp){const b=el('button',m.otp,'otp');b.onclick=()=>copy(m.otp);a.append(b)}
+x.append(s);if(m.html){const f=document.createElement('iframe');f.sandbox='allow-popups allow-popups-to-escape-sandbox';
+f.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:"><base target="_blank">'+m.html;x.append(f)}else x.append(el('pre',m.text));
+a.append(x);return a}
+const stats=()=>fetch('/api/stats').then(r=>r.json()).then(s=>$('stats').textContent=`${s.mails} email masuk, ${s.otp} OTP, ${s.boxes} mailbox`).catch(()=>{});
+$('copy').onclick=()=>copy(address);$('csid').onclick=()=>copy(sid);$('link').onclick=()=>copy(location.origin+'/#'+sid);
+$('new').onclick=()=>create();$('custom').onclick=()=>create($('name').value.trim()||undefined);
+$('open').onclick=()=>{const v=$('sid').value.trim();if(v){use(v);say('');load()}};
+$('refresh').onclick=()=>{last=null;load()};
+$('del').onclick=async()=>{if($('del').textContent==='Hapus'){$('del').textContent='Yakin?';return setTimeout(()=>$('del').textContent='Hapus',3000)}await api('/api/inbox',{method:'DELETE'}).catch(e=>say(e.message));$('del').textContent='Hapus';load()};
+const theme=t=>{document.documentElement.dataset.t=t;store.set('t',t)};
+theme(store.get('t')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+$('theme').onclick=()=>theme(document.documentElement.dataset.t==='dark'?'light':'dark');
+if(sid){use(sid);load()}else create();stats();setInterval(()=>{if(!document.hidden)load()},5000);
+</script></body></html>
